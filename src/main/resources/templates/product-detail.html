@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${product.name} + ' - TechStore'">Product - TechStore</title>
+    <link rel="stylesheet" th:href=" @{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a th:href=" @{/}">🛒 TechStore</a>
+            </div>
+            <div class="nav-search">
+                <form th:action=" @{/search}" method="get">
+                    <input type="text" name="q" placeholder="Search products...">
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+            <div class="nav-links">
+                <a th:href=" @{/products}">Products</a>
+                <a th:href=" @{/cart}">Cart</a>
+                <span th:if="${session.userId != null}">
+                    <a th:href=" @{/profile}">Profile</a>
+                    <a th:href=" @{/orders}">Orders</a>
+                    <span th:if="${session.userRole == 'ADMIN'}">
+                        <a th:href=" @{/admin}">Admin</a>
+                    </span>
+                    <a th:href=" @{/logout}">Logout</a>
+                </span>
+                <span th:unless="${session.userId != null}">
+                    <a th:href=" @{/login}">Login</a>
+                    <a th:href=" @{/register}">Register</a>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 100px;">
+        <div class="product-detail">
+            <div class="product-image-section">
+                <img th:src="${product.imageUrl}" th:alt="${product.name}" class="main-image">
+            </div>
+
+            <div class="product-info-section">
+                <h1 th:text="${product.name}">Product Name</h1>
+                <p class="brand" th:text="'Brand: ' + ${product.brand}">Brand</p>
+                
+                <div class="rating">
+                    <span>⭐</span>
+                    <span th:text="${product.rating}">4.5</span>
+                    <span th:text="'(' + ${product.reviewCount} + ' reviews)'">Reviews</span>
+                </div>
+
+                <p class="price-large" th:text="'$' + ${product.price}">$999.99</p>
+
+                <p class="description" th:text="${product.description}">Product description</p>
+
+                <div class="stock-info">
+                    <p th:if="${product.stock > 10}" class="in-stock">
+                        ✓ In Stock - <span th:text="${product.stock}">50</span> available
+                    </p>
+                    <p th:if="${product.stock > 0 && product.stock <= 10}" class="low-stock">
+                        ⚠ Only <span th:text="${product.stock}">5</span> left in stock
+                    </p>
+                    <p th:unless="${product.stock > 0}" class="out-of-stock">
+                        ✗ Out of Stock
+                    </p>
+                </div>
+
+                <div class="product-actions">
+                    <button class="btn btn-primary btn-large" th:if="${product.stock > 0}" 
+                            onclick="addToCart(this)" th:attr="data-product-id=${product.id}">
+                        Add to Cart
+                    </button>
+                    <button class="btn btn-secondary btn-large" th:if="${product.stock > 0}">
+                        Buy Now
+                    </button>
+                </div>
+
+                <div class="product-specs">
+                    <h3>Product Details</h3>
+                    <ul>
+                        <li><strong>Category:</strong> <span th:text="${product.category}">Category</span></li>
+                        <li><strong>Brand:</strong> <span th:text="${product.brand}">Brand</span></li>
+                        <li><strong>SKU:</strong> <span th:text="'TECH-' + ${product.id}">SKU</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reviews Section (VULNERABLE to XSS) -->
+        <div class="reviews-section">
+            <h2>Customer Reviews</h2>
+            
+            <div th:if="${session.userId != null}" class="review-form">
+                <h3>Write a Review</h3>
+                <form th:action=" @{/products/{id}/review(id=${product.id})}" method="post">
+                    <div class="form-group">
+                        <label>Rating:</label>
+                        <select name="rating" required>
+                            <option value="5">5 Stars</option>
+                            <option value="4">4 Stars</option>
+                            <option value="3">3 Stars</option>
+                            <option value="2">2 Stars</option>
+                            <option value="1">1 Star</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Comment:</label>
+                        <textarea name="comment" rows="4" placeholder="Share your experience with this product..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                </form>
+            </div>
+
+            <div th:unless="${session.userId != null}" class="login-prompt">
+                <p>Please <a th:href=" @{/login}">login</a> to write a review.</p>
+            </div>
+
+            <div class="reviews-list">
+                <p class="no-reviews">No reviews yet. Be the first to review this product!</p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p class="copyright">&copy; 2025 TechStore. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src=" @{/js/main.js}"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - TechStore</title>
+    <link rel="stylesheet" th:href=" @{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a th:href=" @{/}">🛒 TechStore</a>
+            </div>
+            <div class="nav-links">
+                <a th:href=" @{/}">Home</a>
+                <a th:href=" @{/products}">Products</a>
+                <a th:href=" @{/register}">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 100px;">
+        <div class="auth-form">
+            <h2>Login to TechStore</h2>
+            
+            <div th:if="${error}" class="alert alert-error" th:text="${error}">
+                Error message
+            </div>
+
+            <form th:action=" @{/login}" method="post">
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <input type="email" id="email" name="email" required placeholder="your @email.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter your password">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Login</button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Don't have an account? <a th:href=" @{/register}">Register here</a></p>
+            </div>
+
+            <div class="test-credentials">
+                <h4>Test Credentials:</h4>
+                <p><strong>Admin:</strong> admin @techstore.com / admin123</p>
+                <p><strong>User:</strong> user @example.com / password123</p>
+                <p class="warning">⚠️ Try SQL injection: <code>admin'--</code> or <code>' OR '1'='1</code></p>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p class="copyright">&copy; 2025 TechStore. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

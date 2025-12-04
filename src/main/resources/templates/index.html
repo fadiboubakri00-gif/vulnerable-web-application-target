@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore - Online Electronics Store</title>
+    <link rel="stylesheet" th:href=" @{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a th:href=" @{/}">🛒 TechStore</a>
+            </div>
+            <div class="nav-search">
+                <form th:action=" @{/search}" method="get">
+                    <input type="text" name="q" placeholder="Search products..." required>
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+            <div class="nav-links">
+                <a th:href=" @{/products}">Products</a>
+                <a th:href=" @{/cart}">Cart</a>
+                <span th:if="${session.userId != null}">
+                    <a th:href=" @{/profile}">Profile</a>
+                    <a th:href=" @{/orders}">Orders</a>
+                    <span th:if="${session.userRole == 'ADMIN'}">
+                        <a th:href=" @{/admin}">Admin</a>
+                    </span>
+                    <a th:href=" @{/logout}">Logout</a>
+                </span>
+                <span th:unless="${session.userId != null}">
+                    <a th:href=" @{/login}">Login</a>
+                    <a th:href=" @{/register}">Register</a>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="container">
+            <h1>Welcome to TechStore</h1>
+            <p>Your one-stop shop for the latest electronics</p>
+            <a th:href=" @{/products}" class="btn btn-primary">Shop Now</a>
+        </div>
+    </header>
+
+    <section class="categories">
+        <div class="container">
+            <h2>Shop by Category</h2>
+            <div class="category-grid">
+                <div class="category-card" th:each="category : ${categories}">
+                    <a th:href=" @{/products(category=${category})}">
+                        <h3 th:text="${category}">Category</h3>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="featured-products">
+        <div class="container">
+            <h2>Featured Products</h2>
+            <div class="product-grid">
+                <div class="product-card" th:each="product : ${products}" th:if="${productStat.index < 6}">
+                    <a th:href=" @{/products/{id}(id=${product.id})}">
+                        <img th:src="${product.imageUrl}" th:alt="${product.name}">
+                        <h3 th:text="${product.name}">Product Name</h3>
+                        <p class="price" th:text="'$' + ${product.price}">$999.99</p>
+                        <div class="rating">
+                            <span>⭐</span>
+                            <span th:text="${product.rating}">4.5</span>
+                            <span th:text="'(' + ${product.reviewCount} + ')'">Reviews</span>
+                        </div>
+                        <button class="btn btn-primary">View Details</button>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>About Us</h3>
+                    <p>TechStore is your trusted source for electronics.</p>
+                </div>
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a th:href=" @{/}">Home</a></li>
+                        <li><a th:href=" @{/products}">Products</a></li>
+                        <li><a href="#">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Customer Service</h3>
+                    <ul>
+                        <li><a href="#">Shipping Info</a></li>
+                        <li><a href="#">Returns</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+            </div>
+            <p class="copyright">&copy; 2025 TechStore. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script th:src=" @{/js/main.js}"></script>
+</body>
+</html>

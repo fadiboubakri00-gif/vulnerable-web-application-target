@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - TechStore</title>
+    <link rel="stylesheet" th:href=" @{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a th:href=" @{/}">🛒 TechStore Admin</a>
+            </div>
+            <div class="nav-links">
+                <a th:href=" @{/admin}">Dashboard</a>
+                <a th:href=" @{/admin/products}">Products</a>
+                <a th:href=" @{/admin/orders}">Orders</a>
+                <a th:href=" @{/}">Store</a>
+                <a th:href=" @{/logout}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 100px;">
+        <h1>Admin Dashboard</h1>
+        <p class="warning">⚠️ VULNERABILITY: No authentication check - anyone can access this panel!</p>
+
+        <div class="admin-stats">
+            <div class="stat-card">
+                <h3>Total Products</h3>
+                <p class="stat-number" th:text="${productCount}">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Total Orders</h3>
+                <p class="stat-number" th:text="${orderCount}">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Revenue</h3>
+                <p class="stat-number">$24,567</p>
+            </div>
+            <div class="stat-card">
+                <h3>Customers</h3>
+                <p class="stat-number">156</p>
+            </div>
+        </div>
+
+        <div class="admin-section">
+            <h2>Recent Orders</h2>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="order : ${orders}" th:if="${orderStat.index < 10}">
+                        <td th:text="${order.orderNumber}">ORD-12345</td>
+                        <td th:text="${order.user.fullName}">Customer</td>
+                        <td th:text="'$' + ${order.totalAmount}">$999.99</td>
+                        <td><span class="status-badge" th:text="${order.status}">PENDING</span></td>
+                        <td th:text="${#temporals.format(order.orderDate, 'MMM dd, yyyy')}">Date</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="admin-section">
+            <h2>System Tools</h2>
+            <div class="tools-section">
+                <div class="tool-card">
+                    <h3>Ping Test</h3>
+                    <p>Test network connectivity (VULNERABLE to command injection)</p>
+                    <input type="text" id="pingHost" placeholder="Enter host (e.g., google.com)">
+                    <button class="btn btn-primary" onclick="pingSystem()">Ping</button>
+                    <pre id="pingResult" class="tool-result"></pre>
+                </div>
+
+                <div class="tool-card">
+                    <h3>System Information</h3>
+                    <p>View system details (VULNERABLE to information disclosure)</p>
+                    <button class="btn btn-primary" onclick="getSystemInfo()">View Info</button>
+                    <pre id="systemInfo" class="tool-result"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p class="copyright">&copy; 2025 TechStore. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        async function pingSystem() {
+            const host = document.getElementById('pingHost').value;
+            if (!host) {
+                alert('Please enter a host');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/admin/system/ping?host=${encodeURIComponent(host)}`);
+                const result = await response.text();
+                document.getElementById('pingResult').textContent = result;
+            } catch (error) {
+                document.getElementById('pingResult').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function getSystemInfo() {
+            try {
+                const response = await fetch('/admin/system/info');
+                const result = await response.text();
+                document.getElementById('systemInfo').textContent = result;
+            } catch (error) {
+                document.getElementById('systemInfo').textContent = 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

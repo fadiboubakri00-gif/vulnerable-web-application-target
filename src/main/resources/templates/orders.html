@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - TechStore</title>
+    <link rel="stylesheet" th:href=" @{/css/style.css}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a th:href=" @{/}">🛒 TechStore</a>
+            </div>
+            <div class="nav-links">
+                <a th:href=" @{/}">Home</a>
+                <a th:href=" @{/products}">Products</a>
+                <a th:href=" @{/cart}">Cart</a>
+                <a th:href=" @{/profile}">Profile</a>
+                <a th:href=" @{/orders}">Orders</a>
+                <a th:href=" @{/logout}">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 100px;">
+        <h2>My Orders</h2>
+
+        <div class="orders-container" th:if="${orders.size() > 0}">
+            <div class="order-card" th:each="order : ${orders}">
+                <div class="order-header">
+                    <h3>Order #<span th:text="${order.orderNumber}">ORD-12345</span></h3>
+                    <span class="order-status" th:text="${order.status}" 
+                          th:classappend="${order.status}">PENDING</span>
+                </div>
+                
+                <div class="order-details">
+                    <p><strong>Date:</strong> <span th:text="${#temporals.format(order.orderDate, 'MMM dd, yyyy HH:mm')}">Jan 01, 2025</span></p>
+                    <p><strong>Total:</strong> $<span th:text="${order.totalAmount}">999.99</span></p>
+                    <p><strong>Payment:</strong> <span th:text="${order.paymentMethod}">Credit Card</span></p>
+                    <p><strong>Shipping Address:</strong> <span th:text="${order.shippingAddress}">Address</span></p>
+                </div>
+                
+                <div class="order-actions">
+                    <a th:href=" @{/orders/{id}(id=${order.id})}" class="btn btn-primary">View Details</a>
+                    <button th:if="${order.status == 'PENDING'}" 
+                            class="btn btn-secondary"
+                            onclick="cancelOrder(this)" 
+                            th:attr="data-order-id=${order.id}">
+                        Cancel Order
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty-state" th:unless="${orders.size() > 0}">
+            <p>You haven't placed any orders yet.</p>
+            <a th:href=" @{/products}" class="btn btn-primary">Start Shopping</a>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p class="copyright">&copy; 2025 TechStore. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        async function cancelOrder(button) {
+            const orderId = button.getAttribute('data-order-id');
+            
+            if (!confirm('Are you sure you want to cancel this order?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/orders/${orderId}/cancel`, {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('Order cancelled successfully');
+                    location.reload();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                alert('Error cancelling order: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
