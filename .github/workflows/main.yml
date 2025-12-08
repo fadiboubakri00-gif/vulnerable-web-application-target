@@ -1,0 +1,187 @@
+name: Web App CI/CD with JavaShield
+
+on:
+  push:
+    branches:
+      - main # Trigger on pushes to the main branch
+  pull_request:
+    branches:
+      - main # Trigger on pull requests to the main branch
+
+env:
+  # --- CONFIGURE THESE ENVIRONMENT VARIABLES ---
+  # Replace with the URL where your JavaShield application is running
+  # Make sure it's accessible from GitHub Actions runners.
+  # If running locally, you'll need to expose it (e.g., via ngrok) or deploy it.
+  JAVASHIELD_URL: "http://your-javashield-ip:8080" # IMPORTANT: REPLACE THIS
+
+  # Replace with the URL where your web app will be deployed for DAST
+  # For a real pipeline, this would be your staging environment URL.
+  STAGING_APP_URL: "http://your-staging-app-url.com" # IMPORTANT: REPLACE THIS
+
+jobs:
+  build_test_sast:
+    runs-on: ubuntu-latest # GitHub-hosted runner
+    timeout-minutes: 15 # Set a timeout for the job
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (Example: Adapt for your web app's technology)
+        # If your web app is Java, use 'actions/setup-java@v4'
+        # If Python, use 'actions/setup-python@v5'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18' # Specify your web app's Node.js version
+
+      - name: Install Web App Dependencies
+        # Replace with your web app's dependency installation command
+        run: npm install # Example for Node.js. Use 'mvn install' for Java Maven, 'pip install -r requirements.tx for Python
+
+      - name: Build Web Application
+        # Replace with your web app's build command
+        run: npm run build # Example for a frontend app. Use 'mvn package' for Java backend
+
+      - name: Run Web App Unit Tests
+        # Replace with your web app's unit test command
+        run: npm test # Example. Use 'mvn test' for Java, 'pytest' for Python
+
+      - name: Install jq, zip, curl
+        run: sudo apt-get update && sudo apt-get install -y jq zip curl
+
+      - name: Perform JavaShield SAST (Static Analysis)
+        id: javashield_sast # ID to refer to outputs from this step
+        run: |
+          echo "Starting JavaShield SAST scan..."
+
+          # Zip your web app's source code to send to JavaShield
+          # Adjust 'your_app_source_dir' to the relevant directory for your web app
+          zip -r web_app_source.zip . -x "*.git*" "node_modules/*" "target/*" # Exclude unnecessary files
+
+          # Call JavaShield's /analyze/file endpoint
+          JAVASHIELD_RESPONSE=$(curl -s -X POST "${{ env.JAVASHIELD_URL }}/api/security/analyze/file" \
+            -H "Content-Type: multipart/form-data" \
+            -F "file=@web_app_source.zip;filename=web_app_source.zip")
+
+          echo "JavaShield SAST Raw Response: $JAVASHIELD_RESPONSE"
+
+          # Save the raw JSON response to a file
+          echo "$JAVASHIELD_RESPONSE" > javashield_sast_report.json
+
+          # Parse the response to check for critical findings
+          CRITICAL_FINDINGS=$(echo "$JAVASHIELD_RESPONSE" | jq -r '.criticalCount')
+          TOTAL_FINDINGS=$(echo "$JAVASHIELD_RESPONSE" | jq -r '.totalFindings')
+
+          echo "JavaShield SAST - Total Findings: $TOTAL_FINDINGS"
+          echo "JavaShield SAST - Critical Findings: $CRITICAL_FINDINGS"
+
+          if [ "$CRITICAL_FINDINGS" -gt 0 ]; then
+            echo "::error title=JavaShield SAST Detected Critical Vulnerabilities::JavaShield found $CRITICAL_FINDINGS critical vulnerabilities. Check the 'javashield-sast-report' artifact for details."
+            exit 1 # Fail the GitHub Actions job
+          fi
+          echo "JavaShield SAST completed successfully (no critical findings)."
+
+      - name: Upload JavaShield SAST Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: javashield-sast-report
+          path: javashield_sast_report.json
+          retention-days: 7 # Keep artifact for 7 days
+
+      - name: Optional: Integrate with Issue Tracker / Notifications
+        run: |
+          echo "## Optional Next Steps for SAST Results ##"
+          echo "If you have an issue tracker (e.g., Jira, GitHub Issues), you could:"
+          echo "1. Parse 'javashield_sast_report.json'."
+          echo "2. Create new issues for critical/high findings not yet addressed."
+          echo "3. Update existing issues."
+          echo "You could also send notifications to Slack/Teams/Email with a summary of findings."
+
+  deploy_and_dast:
+    runs-on: ubuntu-latest
+    needs: build_test_sast # This job runs only if SAST and build/test pass
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Environment (if needed for deployment scripts)
+        # E.g., setup-node, setup-java, setup-python
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Deploy Web Application to Staging
+        # IMPORTANT: Replace these commands with your actual deployment logic
+        # This could involve deploying to a server, a cloud service, etc.
+        # Ensure your web app is accessible at the URL defined in STAGING_APP_URL.
+        run: |
+          echo "Simulating deployment to staging environment: ${{ env.STAGING_APP_URL }}"
+          # Example: For a simple static app, you might upload files
+          # For a backend app, you'd deploy your JAR/container
+          # echo "Deployed version X.Y.Z to staging."
+          # If your deployment is asynchronous, add a wait/health check here.
+          echo "Deployment steps go here. Make sure your app is live at ${{ env.STAGING_APP_URL }}"
+
+      - name: Wait for Staging App to be Healthy (Recommended for DAST)
+        run: |
+          echo "Waiting for staging app to be available at ${{ env.STAGING_APP_URL }}..."
+          for i in $(seq 1 10); do
+            STATUS_CODE=$(curl -s -o /dev/null -w "%{http_code}" "${{ env.STAGING_APP_URL }}")
+            if [ "$STATUS_CODE" -eq 200 ] || [ "$STATUS_CODE" -eq 302 ]; then # Adjust status codes as needed
+              echo "App is healthy. Status: $STATUS_CODE"
+              exit 0
+            fi
+            echo "App not ready (Status: $STATUS_CODE). Retrying in 10 seconds..."
+            sleep 10
+          done
+          echo "App did not become healthy after multiple attempts."
+          exit 1
+
+      - name: Install jq, curl
+        run: sudo apt-get update && sudo apt-get install -y jq curl
+
+      - name: Perform JavaShield DAST (Dynamic Analysis)
+        id: javashield_dast
+        run: |
+          echo "Starting JavaShield DAST scan on ${{ env.STAGING_APP_URL }}"...
+
+          # Call JavaShield's /scan/full endpoint for DAST
+          JAVASHIELD_RESPONSE=$(curl -s -X POST "${{ env.JAVASHIELD_URL }}/api/security/scan/full" \
+            -H "Content-Type: application/json" \
+            -d "{{\"targetUrl\":\"${{ env.STAGING_APP_URL }}\",\"autoFix\":false}}") # autoFix to false for DAST report
+
+          echo "JavaShield DAST Raw Response: $JAVASHIELD_RESPONSE"
+
+          # Save the raw JSON response to a file
+          echo "$JAVASHIELD_RESPONSE" > javashield_dast_report.json
+
+          # Parse the response for critical findings
+          CRITICAL_FINDINGS=$(echo "$JAVASHIELD_RESPONSE" | jq -r '.criticalCount')
+          TOTAL_FINDINGS=$(echo "$JAVASHIELD_RESPONSE" | jq -r '.totalFindings')
+
+          echo "JavaShield DAST - Total Findings: $TOTAL_FINDINGS"
+          echo "JavaShield DAST - Critical Findings: $CRITICAL_FINDINGS"
+
+          if [ "$CRITICAL_FINDINGS" -gt 0 ]; then
+            echo "::error title=JavaShield DAST Detected Critical Vulnerabilities::JavaShield found $CRITICAL_FINDINGS critical vulnerabilities during DAST. Check the 'javashield-dast-report' artifact for details."
+            exit 1 # Fail the GitHub Actions job
+          fi
+          echo "JavaShield DAST completed successfully (no critical findings)."
+
+      - name: Upload JavaShield DAST Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: javashield-dast-report
+          path: javashield_dast_report.json
+          retention-days: 7 # Keep artifact for 7 days
+
+      - name: Optional: Integrate with Issue Tracker / Notifications
+        run: |
+          echo "## Optional Next Steps for DAST Results ##"
+          echo "Similar to SAST, you can parse 'javashield_dast_report.json' to:"
+          echo "1. Automatically create or update issues in your project management system."
+          echo "2. Send detailed notifications to relevant teams/channels."
+          echo "This helps streamline the vulnerability remediation workflow."
